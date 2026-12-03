@@ -1,0 +1,76 @@
+[
+  {
+    "id": "transpose_naive",
+    "file": "transpose_naive.wscope",
+    "kernel": "transpose_naive",
+    "events": 9728,
+    "bytes": 52973,
+    "time_ms": 0.003206,
+    "findings": [
+      "32-way shared memory bank conflict",
+      "Memory bound at 45% of peak bandwidth"
+    ],
+    "coalescing": 1.0,
+    "avg_conflict": 16.5
+  },
+  {
+    "id": "transpose_padded",
+    "file": "transpose_padded.wscope",
+    "kernel": "transpose_padded",
+    "events": 9728,
+    "bytes": 56517,
+    "time_ms": 0.001878,
+    "findings": [],
+    "coalescing": 1.0,
+    "avg_conflict": 1.0
+  },
+  {
+    "id": "reduce_divergent",
+    "file": "reduce_divergent.wscope",
+    "kernel": "reduce_divergent",
+    "events": 48896,
+    "bytes": 310328,
+    "time_ms": 0.0017173333333333333,
+    "findings": [
+      "Branch divergence on 73% of executions",
+      "Memory bound at 22% of peak bandwidth"
+    ],
+    "coalescing": 0.9735,
+    "avg_conflict": 1.0
+  },
+  {
+    "id": "reduce_warp_shuffle",
+    "file": "reduce_warp_shuffle.wscope",
+    "kernel": "reduce_warp_shuffle",
+    "events": 7424,
+    "bytes": 45665,
+    "time_ms": 0.0006706666666666666,
+    "findings": [],
+    "coalescing": 0.9735,
+    "avg_conflict": 1.0
+  },
+  {
+    "id": "strided_load",
+    "file": "strided_load.wscope",
+    "kernel": "strided_load",
+    "events": 1536,
+    "bytes": 11506,
+    "time_ms": 0.0018473333333333334,
+    "findings": [
+      "Uncoalesced global access (22% efficient)"
+    ],
+    "coalescing": 0.2222,
+    "avg_conflict": 1.0
+  },
+  {
+    "id": "coalesced_load",
+    "file": "coalesced_load.wscope",
+    "kernel": "coalesced_load",
+    "events": 1536,
+    "bytes": 10323,
+    "time_ms": 0.000414,
+    "findings": [],
+    "coalescing": 1.0,
+    "avg_conflict": 1.0
+  }
+]
