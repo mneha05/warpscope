@@ -1,11 +1,14 @@
 """Golden tests: every 'before' demo trips its rule, every 'after' demo is clean."""
 
+from pathlib import Path
+
 import pytest
 
-from conftest import DEMOS_DIR
 from warpscope import format as fmt
 from warpscope.pack import finalize
 from warpscope.sim import run_demo
+
+DEMOS_DIR = Path(__file__).resolve().parents[2] / "demos"
 
 
 @pytest.fixture(scope="module")
