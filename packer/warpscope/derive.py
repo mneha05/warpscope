@@ -122,19 +122,51 @@ def line_stats(trace: Trace) -> dict[int, dict]:
     return out
 
 
+MEMORY_TYPES = (GLOBAL_LOAD, GLOBAL_STORE, SHARED_LOAD, SHARED_STORE)
+
+
+def divergent_body(trace: Trace) -> dict[int, int]:
+    """Warp-instructions executed inside a divergent branch body, per branch line."""
+    ev, instrs = trace.events, trace.instrs
+    open_br: dict[int, tuple[int, int]] = {}
+    body: dict[int, int] = defaultdict(int)
+    for i in range(len(ev)):
+        w, t, m = int(ev["warp"][i]), int(ev["type"][i]), int(ev["mask"][i])
+        if t == BRANCH:
+            taken = int(ev["base"][i]) & m
+            open_br.pop(w, None)
+            if 0 < taken < m:
+                open_br[w] = (instrs[int(ev["instr"][i])]["line"], taken)
+        elif t in MEMORY_TYPES:
+            if w in open_br and (m & ~open_br[w][1]) == 0:
+                body[open_br[w][0]] += 1
+        else:
+            open_br.pop(w, None)
+    return body
+
+
 def warp_summary(trace: Trace) -> dict:
     """Per-warp start/end and barrier wait spans (in event-order units)."""
     ev = trace.events
     first, last, sm_of = {}, {}, {}
     arrive: dict[int, int] = {}
     waits: list[dict] = []
+    work: dict[int, int] = defaultdict(int)
+    occurrence: dict[int, int] = defaultdict(int)
+    groups: dict[tuple, list] = defaultdict(list)  # (cta, instr, nth) -> [(work, seq)]
     for i in range(len(ev)):
         w, seq, t = int(ev["warp"][i]), int(ev["seq"][i]), int(ev["type"][i])
         first.setdefault(w, seq)
         last[w] = seq
         sm_of[w] = int(ev["sm"][i])
+        if t in MEMORY_TYPES:
+            work[w] += 1
         if t == BARRIER_ARRIVE:
             arrive[w] = seq
+            key = (int(ev["cta"][i]), int(ev["instr"][i]), occurrence[w])
+            occurrence[w] += 1
+            groups[key].append((work[w], seq))
+            work[w] = 0
         elif t == BARRIER_RELEASE and w in arrive:
             waits.append({"warp": w, "instr": int(ev["instr"][i]), "wait": seq - arrive.pop(w), "seq": seq})
     span = {w: last[w] - first[w] + 1 for w in first}
@@ -153,7 +185,24 @@ def warp_summary(trace: Trace) -> dict:
         "max_resident_per_sm": max_resident,
         "avg_span": float(np.mean(list(span.values()))) if span else 0.0,
         "barrier_wait_by_instr": _wait_summary(waits),
+        "barrier_imbalance_by_instr": _imbalance_summary(groups),
     }
+
+
+def _imbalance_summary(groups: dict) -> dict:
+    """Per barrier: mean of (max - mean) / max of per-warp memory work since the last barrier."""
+    by: dict[int, list] = defaultdict(list)
+    for (cta, instr, _), arr in groups.items():
+        ws = [a[0] for a in arr]
+        if len(ws) < 2 or max(ws) == 0:
+            continue
+        by[instr].append(((max(ws) - float(np.mean(ws))) / max(ws), max(a[1] for a in arr)))
+    out = {}
+    for instr, vals in by.items():
+        worst = max(vals)
+        out[str(instr)] = {"mean_imbalance": round(float(np.mean([v[0] for v in vals])), 3),
+                           "worst": round(worst[0], 3), "worst_seq": int(worst[1])}
+    return out
 
 
 def _wait_summary(waits: list[dict]) -> dict:
@@ -186,8 +235,11 @@ def totals(trace: Trace) -> dict:
         n = bin(int(ev["mask"][i])).count("1")
         if 0 < ev["degree"][i] < n:
             br_div += 1
+    work = (t != BARRIER_ARRIVE) & (t != BARRIER_RELEASE) & (t != EXIT) & (t != BRANCH)
+    lanes_on = np.array([bin(int(m)).count("1") for m in ev["mask"][work]]) if work.any() else np.ones(1) * 32
     return {
         "events": int(len(ev)),
+        "simt_efficiency": round(float(lanes_on.mean() / 32), 4),
         "global_accesses": int(g.sum()),
         "shared_accesses": int(s.sum()),
         "coalescing": round(req / moved, 4) if moved else 1.0,
@@ -204,6 +256,10 @@ def totals(trace: Trace) -> dict:
 def derive(trace: Trace) -> dict:
     annotate(trace)
     lines = line_stats(trace)
+    body = divergent_body(trace)
+    for ln, n in body.items():
+        if ln in lines:
+            lines[ln]["divergent_body"] = n
     return {
         "lines": {str(k): v for k, v in sorted(lines.items())},
         "warps": warp_summary(trace),
