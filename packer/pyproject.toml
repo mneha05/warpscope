@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "warpscope"
+version = "0.1.0"
+description = "Pack, analyze and diagnose GPU kernel traces for the Warpscope player"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "typer>=0.12", "zstandard>=0.22; python_version < '3.14'"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+warpscope = "warpscope.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["warpscope*"]
+
+[tool.setuptools.package-data]
+warpscope = ["rules.toml"]
