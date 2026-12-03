@@ -136,7 +136,7 @@ def warp_summary(trace: Trace) -> dict:
         if t == BARRIER_ARRIVE:
             arrive[w] = seq
         elif t == BARRIER_RELEASE and w in arrive:
-            waits.append({"warp": w, "instr": int(ev["instr"][i]), "wait": seq - arrive.pop(w)})
+            waits.append({"warp": w, "instr": int(ev["instr"][i]), "wait": seq - arrive.pop(w), "seq": seq})
     span = {w: last[w] - first[w] + 1 for w in first}
     # concurrent warps per SM: sweep start/end points
     by_sm: dict[int, list] = defaultdict(list)
@@ -152,8 +152,24 @@ def warp_summary(trace: Trace) -> dict:
         "warps": len(first),
         "max_resident_per_sm": max_resident,
         "avg_span": float(np.mean(list(span.values()))) if span else 0.0,
-        "barrier_waits": waits,
+        "barrier_wait_by_instr": _wait_summary(waits),
     }
+
+
+def _wait_summary(waits: list[dict]) -> dict:
+    by: dict[int, list] = defaultdict(list)
+    for w in waits:
+        by[w["instr"]].append(w)
+    out = {}
+    for instr, ws in by.items():
+        worst = max(ws, key=lambda w: w["wait"])
+        out[str(instr)] = {
+            "mean_wait": float(np.mean([w["wait"] for w in ws])),
+            "max_wait": int(worst["wait"]),
+            "count": len(ws),
+            "worst_seq": int(worst["seq"]),
+        }
+    return out
 
 
 def totals(trace: Trace) -> dict:

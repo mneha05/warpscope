@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import tomllib
 from importlib import resources
-from statistics import mean
 
 
 def load_config(path: str | None = None) -> dict:
@@ -162,9 +161,3 @@ def diagnose(header: dict, derived: dict, cfg: dict | None = None) -> list[dict]
     findings = [f for rule in RULES for f in rule(header, derived, cfg)]
     return sorted(findings, key=lambda f: -f["severity"])
 
-
-def summarize_waits(raw_waits: list[dict]) -> dict:
-    by: dict[int, list] = {}
-    for w in raw_waits:
-        by.setdefault(w["instr"], []).append(w["wait"])
-    return {str(k): {"mean_wait": mean(v), "max_wait": max(v), "count": len(v)} for k, v in by.items()}
