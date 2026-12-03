@@ -1,0 +1,21 @@
+# Diagnosis thresholds. Every rule in rules.py reads its numbers from here.
+
+[bank_conflict]
+min_avg_degree = 1.5
+
+[uncoalesced]
+max_efficiency = 0.5
+
+[divergence]
+min_divergent_fraction = 0.25
+
+[barrier_imbalance]
+# mean barrier wait as a fraction of the mean warp lifetime (event order)
+min_wait_share = 0.30
+
+[occupancy]
+min_resident_fraction = 0.25
+
+[memory_bound]
+# fire when achieved bandwidth is below this fraction of peak on a memory-bound kernel
+max_bandwidth_fraction = 0.60
