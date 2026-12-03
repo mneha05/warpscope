@@ -140,7 +140,7 @@ def transpose_padded(src: str) -> Kernel:
     return _transpose(src, "transpose_padded", "transpose_padded.cu", pad=1)
 
 
-def reduce_divergent(src: str, n: int = 8192) -> Kernel:
+def reduce_divergent(src: str, n: int = 32768) -> Kernel:
     B = 256
     it = InstrTable(src)
     LDG = it.add("LDG.E R2, [R2.64]", "in[i] : 0.0f", "global_load")
@@ -180,7 +180,7 @@ def reduce_divergent(src: str, n: int = 8192) -> Kernel:
                   it.table, program, flops=n, params={"n": n})
 
 
-def reduce_warp_shuffle(src: str, n: int = 8192) -> Kernel:
+def reduce_warp_shuffle(src: str, n: int = 32768) -> Kernel:
     B = 256
     it = InstrTable(src)
     LDG = it.add("LDG.E R2, [R2.64]", "in[i] : 0.0f", "global_load")
@@ -332,8 +332,7 @@ def simulate(kernel: Kernel, gpu: dict = SIM_GPU) -> tuple[np.ndarray, dict]:
             op = next(w.gen, None)
             if op is None:
                 w.done = True
-                emit(sm, w, Op(EXIT, kernel.instrs[-1]["id"], mask=FULL))
-                rows[-1] = rows[-1][:3] + (len(kernel.instrs),) + rows[-1][4:]
+                emit(sm, w, Op(EXIT, len(kernel.instrs), mask=FULL))
                 issue_free[sm] = cycle + 1
             else:
                 emit(sm, w, op)
