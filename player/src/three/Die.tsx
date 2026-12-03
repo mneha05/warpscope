@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { useStore } from "../store";
+import { posFor, useStore } from "../store";
 import { EV } from "../trace/types";
 import { STATE, warpState, type Model } from "../trace/model";
 import { TILE, type Layout } from "./layout";
@@ -25,7 +25,8 @@ export function Die({ model, layout }: { model: Model; layout: Layout }) {
   }, [model, sms]);
 
   useFrame(() => {
-    const { pos, heat, selectedSM } = useStore.getState();
+    const { heat, selectedSM } = useStore.getState();
+    const pos = posFor(model);
     const ev = model.ev;
     const p = Math.floor(pos);
     act.fill(0);

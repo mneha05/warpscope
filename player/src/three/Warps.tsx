@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useStore } from "../store";
+import { posFor, useStore } from "../store";
 import { STATE, warpCursor, warpState, type Model } from "../trace/model";
 import { lanePos, type Layout } from "./layout";
 import { C } from "./palette";
@@ -51,7 +51,8 @@ export function Warps({ model, layout }: { model: Model; layout: Layout }) {
   const ref = useRef<THREE.Points>(null!);
 
   useFrame(({ clock }) => {
-    const { pos, followWarp, soloWarp, selectedLine } = useStore.getState();
+    const { followWarp, soloWarp, selectedLine } = useStore.getState();
+    const pos = posFor(model);
     const p = Math.floor(pos);
     const t = clock.elapsedTime;
     const P = geo.attributes.position.array as Float32Array;

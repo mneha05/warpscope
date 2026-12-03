@@ -47,3 +47,11 @@ export const useStore = create<State>((set, get) => ({
 
 /** 1x plays the whole trace in this many seconds. */
 export const SECONDS_AT_1X = 30;
+
+/** Replay position for a given model; a compare model follows the primary by progress. */
+export function posFor(m: Model): number {
+  const s = useStore.getState();
+  const primary = s.model;
+  if (!primary || primary === m) return s.pos;
+  return (s.pos / Math.max(1, primary.ev.n - 1)) * (m.ev.n - 1);
+}

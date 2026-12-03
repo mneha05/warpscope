@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useStore } from "../store";
+import { posFor, useStore } from "../store";
 import { EV } from "../trace/types";
 import { upperBound, type Model } from "../trace/model";
 import { channelOf, type Layout } from "./layout";
@@ -39,7 +39,8 @@ export function Beams({ model, layout }: { model: Model; layout: Layout }) {
   const segs = useMemo(() => new Set<number>(), []);
 
   useFrame(() => {
-    const { pos, soloWarp } = useStore.getState();
+    const { soloWarp } = useStore.getState();
+    const pos = posFor(model);
     const ev = model.ev;
     const p = Math.floor(pos);
     const frac = pos - p;

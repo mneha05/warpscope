@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useStore } from "../store";
+import { posFor, useStore } from "../store";
 import { upperBound, type Model } from "../trace/model";
 import { TILE, type Layout } from "./layout";
 import { C } from "./palette";
@@ -35,7 +35,8 @@ export function Banks3D({ model, layout }: { model: Model; layout: Layout }) {
   const MAXH = 32;
 
   useFrame(({ clock }) => {
-    const { pos, selectedSM } = useStore.getState();
+    const { selectedSM } = useStore.getState();
+    const pos = posFor(model);
     const mesh = ref.current;
     let n = 0;
     if (selectedSM !== null) {
