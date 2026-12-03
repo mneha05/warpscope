@@ -48,7 +48,9 @@ def uncoalesced(header, derived, cfg):
     out = []
     for ln, s in derived["lines"].items():
         eff = s.get("coalescing")
-        if eff is not None and eff < cfg["uncoalesced"]["max_efficiency"]:
+        total = derived["totals"]["bytes_moved"] or 1
+        share = s["bytes_moved"] / total
+        if eff is not None and eff < cfg["uncoalesced"]["max_efficiency"]                 and share >= cfg["uncoalesced"]["min_traffic_share"]:
             out.append({
                 "rule": "uncoalesced",
                 "severity": min(100, int(100 * (1 - eff))),
@@ -67,15 +69,18 @@ def uncoalesced(header, derived, cfg):
 
 def divergence(header, derived, cfg):
     out = []
+    total = max(1, derived["totals"]["events"])
     for ln, s in derived["lines"].items():
         d = s.get("divergence")
-        if d is not None and d > cfg["divergence"]["min_divergent_fraction"]:
+        share = s.get("divergent_body", 0) / total
+        if d is not None and d > cfg["divergence"]["min_divergent_fraction"]                 and share >= cfg["divergence"]["min_body_share"]:
             out.append({
                 "rule": "divergence",
-                "severity": min(100, int(80 * d)),
+                "severity": min(100, int(100 * d * min(1.0, 2 * share))),
                 "line": int(ln),
                 "title": f"Branch divergence on {d:.0%} of executions",
-                "evidence": f"`{_src_line(header, int(ln))}` splits the warp in {d:.0%} of {s['executions']} executions",
+                "evidence": f"`{_src_line(header, int(ln))}` splits the warp in {d:.0%} of {s['executions']} "
+                            f"executions; {share:.0%} of all traced work runs with lanes masked off",
                 "explanation": "Lanes of one warp take different sides of the branch, so the warp runs both "
                                "paths with part of its lanes masked off.",
                 "fix": "Restructure the condition so whole warps take one path (e.g. index by warp, "
@@ -87,19 +92,18 @@ def divergence(header, derived, cfg):
 
 def barrier_imbalance(header, derived, cfg):
     w = derived["warps"]
-    waits = w.get("barrier_wait_by_instr", {})
     out = []
-    for instr, info in waits.items():
-        share = info["mean_wait"] / max(1.0, w["avg_span"])
-        if share > cfg["barrier_imbalance"]["min_wait_share"]:
+    for instr, info in w.get("barrier_imbalance_by_instr", {}).items():
+        share = info["mean_imbalance"]
+        if share > cfg["barrier_imbalance"]["min_imbalance"]:
             line = header["instrs"][int(instr)].get("line")
             out.append({
                 "rule": "barrier_imbalance",
                 "severity": min(100, int(100 * share)),
                 "line": line,
                 "title": "Warps idle at __syncthreads()",
-                "evidence": f"Warps spend {share:.0%} of their lifetime waiting at this barrier "
-                            f"(max wait {info['max_wait']} events)",
+                "evidence": f"Before this barrier the busiest warp does on average {share:.0%} more "
+                            f"memory work than the mean warp (worst block {info['worst']:.0%})",
                 "explanation": "Some warps of the block do much more work before the barrier than others, "
                                "so the fast ones sit idle until the slowest arrives.",
                 "fix": "Balance work per warp, or split the loop so less work sits between barriers.",

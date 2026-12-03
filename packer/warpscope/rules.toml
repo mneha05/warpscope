@@ -5,17 +5,21 @@ min_avg_degree = 1.5
 
 [uncoalesced]
 max_efficiency = 0.5
+# ignore lines that move a tiny share of the kernel's DRAM traffic (e.g. one-lane result stores)
+min_traffic_share = 0.05
 
 [divergence]
 min_divergent_fraction = 0.25
+# only fire if the divergent bodies are a real share of all traced work
+min_body_share = 0.15
 
 [barrier_imbalance]
-# mean barrier wait as a fraction of the mean warp lifetime (event order)
-min_wait_share = 0.30
+# mean of (max - mean) / max of per-warp work between barriers
+min_imbalance = 0.30
 
 [occupancy]
 min_resident_fraction = 0.25
 
 [memory_bound]
 # fire when achieved bandwidth is below this fraction of peak on a memory-bound kernel
-max_bandwidth_fraction = 0.60
+max_bandwidth_fraction = 0.50
