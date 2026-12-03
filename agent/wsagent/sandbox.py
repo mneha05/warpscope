@@ -29,7 +29,8 @@ class Result:
 
 
 def docker_cmd(job_dir: Path, out_dir: Path, argv: list[str], *, gpu: bool = True,
-               image: str = IMAGE, memory: str = "4g", cpus: str = "2") -> list[str]:
+               image: str = IMAGE, memory: str = "4g", cpus: str = "2",
+               env: dict[str, str] | None = None) -> list[str]:
     cmd = [
         "docker", "run", "--rm",
         "--network", "none",
@@ -46,11 +47,14 @@ def docker_cmd(job_dir: Path, out_dir: Path, argv: list[str], *, gpu: bool = Tru
     ]
     if gpu:
         cmd += ["--gpus", "all"]
+    for k, v in (env or {}).items():
+        cmd += ["-e", f"{k}={v}"]
     return cmd + [image, *argv]
 
 
-def run(job_dir: Path, out_dir: Path, argv: list[str], *, timeout: float = 120, gpu: bool = True) -> Result:
-    cmd = docker_cmd(job_dir, out_dir, argv, gpu=gpu)
+def run(job_dir: Path, out_dir: Path, argv: list[str], *, timeout: float = 120, gpu: bool = True,
+        env: dict[str, str] | None = None) -> Result:
+    cmd = docker_cmd(job_dir, out_dir, argv, gpu=gpu, env=env)
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         return Result(p.returncode, p.stdout, p.stderr)
