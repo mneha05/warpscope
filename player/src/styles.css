@@ -208,3 +208,20 @@ footer { border-top: 1px solid var(--line); background: var(--bg2); }
   .picker { min-width: 0; flex: 1; }
   .legend .keys { display: none; }
 }
+
+/* kernel golf */
+.golf h3 { margin: 12px 0 2px; font-size: 16px; }
+.golf-course { display: flex; flex-wrap: wrap; gap: 6px; }
+.golf-course button { background: #0b1224; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; font: 12px var(--mono); color: var(--muted); cursor: pointer; }
+.golf-course button.on { color: var(--lime); border-color: rgba(163, 230, 53, 0.6); box-shadow: 0 0 12px rgba(163, 230, 53, 0.15) inset; }
+.golf-blurb { margin: 2px 0 8px; color: #b6c2d9; font-size: 13px; }
+.golf-sig { display: block; font-size: 11.5px; color: var(--cyan); background: rgba(34, 211, 238, 0.06); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; word-break: break-word; }
+.golf-launch { color: var(--muted); font-size: 12px; margin: 6px 0 10px; }
+.golf-board { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.golf-board th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px; border-bottom: 1px solid var(--line); }
+.golf-board td { padding: 5px 4px; border-bottom: 1px solid var(--line); }
+.golf-board .podium.p1 td:first-child { color: var(--amber); font-weight: 700; }
+.golf-board .podium.p2 td:first-child { color: #cbd5e1; font-weight: 700; }
+.golf-board .podium.p3 td:first-child { color: #d97706; font-weight: 700; }
+.golf-board button { padding: 2px 8px; font-size: 12px; }
+.golf-offline pre { font: 11.5px var(--mono); background: #0b1224; border: 1px solid var(--line); border-radius: 8px; padding: 8px; white-space: pre-wrap; color: var(--lime); }
