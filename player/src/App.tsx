@@ -10,6 +10,7 @@ import { Source } from "./panels/Source";
 import { BankGrid } from "./panels/BankGrid";
 import { Coalescing } from "./panels/Coalescing";
 import { Roofline } from "./panels/Roofline";
+import { Golf } from "./panels/Golf";
 import { useKernelAudio } from "./audio/useKernelAudio";
 import { recordCanvas, screenshot } from "./export/record";
 import { downloadWrapped } from "./export/wrapped";
@@ -23,7 +24,7 @@ const FIX_PAIRS: Record<string, string> = {
   strided_load: "coalesced_load",
 };
 const PANELS: [Panel, string][] = [
-  ["diagnosis", "Diagnosis"], ["source", "Source"], ["banks", "Banks"], ["coalescing", "Coalescing"], ["roofline", "Roofline"],
+  ["diagnosis", "Diagnosis"], ["source", "Source"], ["banks", "Banks"], ["coalescing", "Coalescing"], ["roofline", "Roofline"], ["golf", "Golf"],
 ];
 
 const params = new URLSearchParams(location.search);
@@ -234,6 +235,7 @@ export default function App() {
               {panel === "banks" && <BankGrid model={model} />}
               {panel === "coalescing" && <Coalescing model={model} />}
               {panel === "roofline" && <Roofline model={model} compare={compare} />}
+              {panel === "golf" && <Golf onOpen={(id, url) => open(id, { url })} />}
             </div>
           </aside>
         )}

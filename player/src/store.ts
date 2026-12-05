@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import type { Model } from "./trace/model";
 
-export type Panel = "diagnosis" | "source" | "banks" | "coalescing" | "roofline";
+export type Panel = "diagnosis" | "source" | "banks" | "coalescing" | "roofline" | "golf";
 
 interface State {
   model: Model | null;
