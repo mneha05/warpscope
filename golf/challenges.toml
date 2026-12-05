@@ -1,0 +1,72 @@
+# Kernel Golf challenges. Problem size, signature, launch and tolerance are fixed
+# so every submission races on the same course. A submission may override grid,
+# block and smem with a first-line comment:
+#     // @launch grid=(64,64,1) block=(32,8,1) smem=0
+# Inputs are seeded random (floats in [-1, 1], ints in [0, 1000)).
+
+[transpose]
+title = "Matrix transpose"
+blurb = "4096 x 4096 floats. Coalesce both the read and the write."
+kernel = "transpose"
+signature = "__global__ void transpose(float* out, const float* in, int n)"
+rtol = 0.0
+atol = 0.0
+launch = { grid = [128, 128, 1], block = [32, 8, 1], args = [
+  { name = "out", type = "float*", count = 16777216, role = "out" },
+  { name = "in", type = "float*", count = 16777216, role = "in" },
+  { name = "n", type = "int", value = 4096 },
+] }
+
+[reduce]
+title = "Parallel reduction"
+blurb = "Sum 2^24 floats into out[0]. Bandwidth is the ceiling."
+kernel = "reduce"
+signature = "__global__ void reduce(const float* in, float* out, int n)"
+rtol = 1e-3
+atol = 1e-2
+launch = { grid = [256, 1, 1], block = [256, 1, 1], args = [
+  { name = "in", type = "float*", count = 16777216, role = "in" },
+  { name = "out", type = "float*", count = 1, role = "out" },
+  { name = "n", type = "int", value = 16777216 },
+] }
+
+[softmax]
+title = "Row softmax"
+blurb = "4096 rows x 1024 cols, numerically stable."
+kernel = "softmax"
+signature = "__global__ void softmax(const float* in, float* out, int rows, int cols)"
+rtol = 1e-3
+atol = 1e-6
+launch = { grid = [4096, 1, 1], block = [256, 1, 1], args = [
+  { name = "in", type = "float*", count = 4194304, role = "in" },
+  { name = "out", type = "float*", count = 4194304, role = "out" },
+  { name = "rows", type = "int", value = 4096 },
+  { name = "cols", type = "int", value = 1024 },
+] }
+
+[histogram]
+title = "Histogram"
+blurb = "256 bins over the low byte of 2^24 ints. Atomics fight back."
+kernel = "histogram"
+signature = "__global__ void histogram(const int* in, unsigned* hist, int n)"
+rtol = 0.0
+atol = 0.0
+launch = { grid = [512, 1, 1], block = [256, 1, 1], args = [
+  { name = "in", type = "int*", count = 16777216, role = "in" },
+  { name = "hist", type = "unsigned*", count = 256, role = "out" },
+  { name = "n", type = "int", value = 16777216 },
+] }
+
+[matmul]
+title = "Tiled matmul"
+blurb = "C = A * B, 1024 x 1024 fp32. Climb the roofline."
+kernel = "matmul"
+signature = "__global__ void matmul(const float* A, const float* B, float* C, int n)"
+rtol = 1e-3
+atol = 1e-3
+launch = { grid = [64, 64, 1], block = [16, 16, 1], args = [
+  { name = "A", type = "float*", count = 1048576, role = "in" },
+  { name = "B", type = "float*", count = 1048576, role = "in" },
+  { name = "C", type = "float*", count = 1048576, role = "out" },
+  { name = "n", type = "int", value = 1024 },
+] }
