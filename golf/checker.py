@@ -40,6 +40,7 @@ class Result:
     time_ms: float | None = None
     spread_ms: tuple[float, float] | None = None
     speedup_vs_ref: float | None = None
+    trace: str | None = None
 
 
 def load_challenges(path: Path = HERE / "challenges.toml") -> dict:
@@ -68,9 +69,14 @@ def validate(challenge: dict, source: str) -> dict:
     return launch_for(challenge, source)
 
 
-def check(name: str, source: str, work: Path | None = None) -> Result:
+def sandbox_runner(work: Path, ch: dict, launch: dict):
     from wsagent.runner import SandboxRunner
 
+    return SandboxRunner(work, "kernel.cu", ch["kernel"], launch, rtol=ch["rtol"], atol=ch["atol"])
+
+
+def check(name: str, source: str, work: Path | None = None, runner=sandbox_runner,
+          with_trace: bool = True) -> Result:
     ch = load_challenges()[name]
     try:
         launch = validate(ch, source)
@@ -79,8 +85,8 @@ def check(name: str, source: str, work: Path | None = None) -> Result:
     work = work or Path(tempfile.mkdtemp(prefix=f"golf-{name}-"))
     ref_src = (HERE / "reference" / f"{name}.cu").read_text()
 
-    ref = SandboxRunner(work, "kernel.cu", ch["kernel"], ch["launch"], rtol=ch["rtol"], atol=ch["atol"])
-    sub = SandboxRunner(work, "kernel.cu", ch["kernel"], launch, rtol=ch["rtol"], atol=ch["atol"])
+    ref = runner(work, ch, ch["launch"])
+    sub = runner(work, ch, launch)
     if not ref.build("ref", ref_src).ok:
         return Result(name, False, "reference failed to build on this host")
     b = sub.build("sub", source)
@@ -90,7 +96,11 @@ def check(name: str, source: str, work: Path | None = None) -> Result:
     if not c.ok:
         return Result(name, False, f"wrong answer: {c.detail}")
     t_ref, t_sub = ref.time("ref"), sub.time("sub")
-    return Result(name, True, "accepted", t_sub.median_ms, t_sub.spread_ms, t_ref.median_ms / t_sub.median_ms)
+    # the replay is the proof attached to the leaderboard entry; a failed capture
+    # does not void a verified, timed run
+    trace = sub.trace("sub", t_sub).path if with_trace else None
+    return Result(name, True, "accepted", t_sub.median_ms, t_sub.spread_ms,
+                  t_ref.median_ms / t_sub.median_ms, trace)
 
 
 def main() -> None:
@@ -104,10 +114,10 @@ def main() -> None:
     r = check(a.challenge, src)
     if not r.ok:
         sys.exit(f"{a.challenge}: {r.detail}")
-    from leaderboard import Leaderboard
+    from leaderboard import Leaderboard  # noqa: E402
 
     lb = Leaderboard(a.db)
-    rank = lb.submit(a.challenge, a.name, src, r.time_ms, r.spread_ms)
+    rank = lb.submit(a.challenge, a.name, src, r.time_ms, r.spread_ms, r.speedup_vs_ref, r.trace)
     print(f"{a.challenge}: {r.time_ms * 1e3:.1f} us ({r.speedup_vs_ref:.2f}x reference), rank #{rank}")
 
 
