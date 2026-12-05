@@ -1,0 +1,64 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: packer · agent · golf (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: |
+          pip install -e "packer[dev]"
+          pip install -r agent/requirements.txt
+      - name: Packer and agent tests (incl. golden demo traces)
+        run: python -m pytest -q packer/tests agent/tests
+      - name: Golf tests
+        run: python -m pytest -q golf/tests
+      - name: Demo traces are reproducible
+        run: |
+          python -m warpscope.cli demos -o /tmp/traces
+          python - <<'PY'
+          import json
+          fresh = {t["id"]: t for t in json.load(open("/tmp/traces/index.json"))}
+          shipped = {t["id"]: t for t in json.load(open("player/public/traces/index.json"))}
+          assert fresh.keys() == shipped.keys(), (fresh.keys(), shipped.keys())
+          for k in shipped:
+              for f in ("events", "findings", "coalescing", "avg_conflict"):
+                  assert fresh[k][f] == shipped[k][f], (k, f, fresh[k][f], shipped[k][f])
+          print("demo traces match the ones shipped in the player")
+          PY
+
+  player:
+    name: player build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: player
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: player/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+      - uses: actions/upload-artifact@v4
+        with:
+          name: player-dist
+          path: player/dist
