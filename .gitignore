@@ -10,3 +10,4 @@ __pycache__/
 build/
 .env
 player/public/traces/*.tmp
+golf/*.sqlite
